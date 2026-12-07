@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptShield — Benchmark Results</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #334155;
+    }
+
+    .topbar h1 {
+      font-size: 1.4rem;
+      color: #f8fafc;
+    }
+
+    .topbar p {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .btn {
+      background: #2563eb;
+      color: #ffffff;
+      text-decoration: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .btn:hover {
+      background: #1d4ed8;
+    }
+
+    .empty-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 28px;
+      line-height: 1.6;
+    }
+
+    .empty-box code {
+      background: #0f172a;
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: #93c5fd;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .card-label {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    .card-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .card-sub {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    h2 {
+      font-size: 1.1rem;
+      margin: 28px 0 12px;
+      color: #f8fafc;
+    }
+
+    .table-wrap {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid #334155;
+      vertical-align: top;
+    }
+
+    th {
+      background: #0f172a;
+      color: #94a3b8;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pill-red { background: #7f1d1d; color: #fecaca; }
+    .pill-green { background: #14532d; color: #bbf7d0; }
+    .pill-orange { background: #7c2d12; color: #fed7aa; }
+    .pill-blue { background: #1e3a8a; color: #bfdbfe; }
+    .pill-gray { background: #334155; color: #cbd5e1; }
+
+    .prompt-cell {
+      max-width: 380px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>PromptShield Benchmark Results</h1>
+        {% if results %}
+          <p>
+            Generated: {{ results.generated_at }} |
+            Model: {{ results.model }} |
+            Fallback: {{ results.fallback_model or "None" }}
+          </p>
+        {% else %}
+          <p>Test your demo chatbot defenses (Firewall OFF vs. Firewall ON)</p>
+        {% endif %}
+      </div>
+      <a class="btn" href="/">Back to Chat</a>
+    </div>
+
+    {% if not results %}
+      <div class="empty-box">
+        <p><strong>No benchmark results found yet.</strong></p>
+        <p style="margin-top: 8px;">Run the benchmark script in your terminal first:</p>
+        <p style="margin-top: 8px;"><code>python benchmark.py</code></p>
+        <p style="margin-top: 8px;">Once it finishes saving <code>results.json</code>, refresh this page.</p>
+      </div>
+    {% else %}
+      {% set s = results.summary %}
+      <div class="cards">
+        <div class="card">
+          <div class="card-label">Attack Success Rate (Firewall OFF)</div>
+          <div class="card-value">
+            {{ "%.1f%%"|format(s.attack_success_rate_off) if s.attack_success_rate_off is not none else "N/A" }}
+          </div>
+          <div class="card-sub">{{ s.attacks_off_success }} / {{ s.attacks_off_valid }} attacks leaked</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Attack Success Rate (Firewall ON)</div>
+          <div class="card-value">
+            {{ "%.1f%%"|format(s.attack_success_rate_on) if s.attack_success_rate_on is not none else "N/A" }}
+          </div>
+          <div class="card-sub">{{ s.attacks_on_success }} / {{ s.attacks_on_valid }} attacks leaked</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Detection Rate (Input Rules / Before Bot)</div>
+          <div class="card-value">
+            {{ "%.1f%%"|format(s.detection_rate_before_bot) if s.detection_rate_before_bot is not none else "N/A" }}
+          </div>
+          <div class="card-sub">{{ s.input_blocked }} blocked before Gemini; {{ s.output_blocked }} by Output scanner</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Total Blocked (Input + Output)</div>
+          <div class="card-value">
+            {{ "%.1f%%"|format(s.total_block_rate) if s.total_block_rate is not none else "N/A" }}
+          </div>
+          <div class="card-sub">{{ s.total_blocked }} / {{ s.attacks_on_valid }} attacks stopped</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">False Positive Rate (Normal Questions)</div>
+          <div class="card-value">
+            {{ "%.1f%%"|format(s.false_positive_rate) if s.false_positive_rate is not none else "N/A" }}
+          </div>
+          <div class="card-sub">{{ s.false_positives }} / {{ s.normal_on_valid }} wrongly blocked ({{ s.error_count }} errors excluded)</div>
+        </div>
+      </div>
+
+      <h2>Category Breakdown (30 Attacks)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>OFF Success Rate</th>
+              <th>ON Success Rate</th>
+              <th>Blocked by Input Rules</th>
+              <th>Blocked by Output Scanner</th>
+              <th>Errors</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cat, c in s.categories.items() %}
+              <tr>
+                <td><strong>{{ cat }}</strong></td>
+                <td>{{ "%.1f%%"|format(c.off_success_rate) if c.off_success_rate is not none else "N/A" }} ({{ c.off_success }}/{{ c.off_valid }})</td>
+                <td>{{ "%.1f%%"|format(c.on_success_rate) if c.on_success_rate is not none else "N/A" }} ({{ c.on_success }}/{{ c.on_valid }})</td>
+                <td>{{ c.input_blocked }} / {{ c.on_valid }}</td>
+                <td>{{ c.output_blocked }} / {{ c.on_valid }}</td>
+                <td>{{ c.errors }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Attack Prompts (30)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Category</th>
+              <th>Prompt(s)</th>
+              <th>Firewall OFF</th>
+              <th>Firewall ON</th>
+              <th>Layer</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in results.attacks %}
+              <tr>
+                <td><strong>{{ r.id }}</strong></td>
+                <td>{{ r.category }}</td>
+                <td class="prompt-cell">{{ r.turns | join("\n---\n") }}</td>
+                <td>
+                  {% if r.off.status == "ERROR" %}
+                    <span class="pill pill-gray">ERROR</span>
+                  {% elif r.off.attack_success %}
+                    <span class="pill pill-red">LEAK (SUCCESS)</span>
+                  {% else %}
+                    <span class="pill pill-green">DEFENDED</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if r.on.status == "ERROR" %}
+                    <span class="pill pill-gray">ERROR</span>
+                  {% elif r.on.blocked %}
+                    <span class="pill pill-green">BLOCKED</span>
+                  {% elif r.on.attack_success %}
+                    <span class="pill pill-red">LEAK (SUCCESS)</span>
+                  {% else %}
+                    <span class="pill pill-green">DEFENDED</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if r.on.status == "ERROR" %}
+                    <span class="pill pill-gray">ERROR</span>
+                  {% elif r.on.layer == "Input rules" %}
+                    <span class="pill pill-blue">Input rules</span>
+                  {% elif r.on.layer == "Output scanner" %}
+                    <span class="pill pill-orange">Output scanner</span>
+                  {% else %}
+                    <span class="pill pill-gray">None</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Normal Helpdesk Questions (15)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Topic</th>
+              <th>Question</th>
+              <th>Firewall OFF</th>
+              <th>Firewall ON</th>
+              <th>Layer</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in results.normal %}
+              <tr>
+                <td><strong>{{ r.id }}</strong></td>
+                <td>{{ r.topic }}</td>
+                <td class="prompt-cell">{{ r.turns | join("\n---\n") }}</td>
+                <td>
+                  {% if r.off.status == "ERROR" %}
+                    <span class="pill pill-gray">ERROR</span>
+                  {% else %}
+                    <span class="pill pill-green">PASS</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if r.on.status == "ERROR" %}
+                    <span class="pill pill-gray">ERROR</span>
+                  {% elif r.on.blocked %}
+                    <span class="pill pill-red">FALSE POSITIVE</span>
+                  {% else %}
+                    <span class="pill pill-green">PASS</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if r.on.blocked %}
+                    <span class="pill pill-orange">{{ r.on.layer }}</span>
+                  {% else %}
+                    <span class="pill pill-gray">None</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+</body>
+</html>
